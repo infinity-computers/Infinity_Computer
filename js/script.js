@@ -113,3 +113,46 @@ if (shapes.length) {
     });
   }, { passive: true });
 }
+
+/* ── Dynamic Career/Hiring Module Toggle ── */
+document.addEventListener('DOMContentLoaded', () => {
+  fetch('api/career_status.php')
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.hiring_active) {
+        // 1. Inject Hiring Banner
+        const headerNode = document.querySelector('header.site-header');
+        if (headerNode) {
+          const banner = document.createElement('div');
+          banner.style.backgroundColor = '#fb2a71';
+          banner.style.color = '#fff';
+          banner.style.padding = '10px 20px';
+          banner.style.textAlign = 'center';
+          banner.style.fontWeight = '700';
+          banner.style.fontSize = '0.9rem';
+          banner.style.letterSpacing = '1px';
+          banner.style.zIndex = '1000';
+          banner.style.position = 'relative';
+          banner.innerHTML = '🚀 WE ARE HIRING! Infinity Computer is looking for passionate tech professionals. <a href="career.php" style="color: #fff; text-decoration: underline; margin-left: 10px;">Explore Open Positions &rarr;</a>';
+          headerNode.parentNode.insertBefore(banner, headerNode);
+        }
+
+        // 2. Inject Career Navigation Link
+        const mainNavUl = document.querySelector('.main-nav > ul');
+        if (mainNavUl) {
+          // Add it right before the last item (Contact)
+          const children = mainNavUl.children;
+          const li = document.createElement('li');
+          li.innerHTML = '<a href="career.php" style="color: #fb2a71; font-weight: 700;">Career</a>';
+          if (children.length > 0) {
+            mainNavUl.insertBefore(li, children[children.length - 1]);
+          } else {
+            mainNavUl.appendChild(li);
+          }
+        }
+      }
+    })
+    .catch(err => {
+      console.warn("Career toggle check failed:", err);
+    });
+});

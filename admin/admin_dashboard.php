@@ -180,7 +180,7 @@ $pendingLaptopCount = $conn->query("SELECT COUNT(*) FROM second_hand_laptop_requ
             </div>
             <div class="row g-4">
                 <!-- Students Module -->
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <div class="module-card">
                         <a href="student_management.php" class="text-decoration-none">
                             <div class="module-icon">
@@ -202,7 +202,7 @@ $pendingLaptopCount = $conn->query("SELECT COUNT(*) FROM second_hand_laptop_requ
                 </div>
 
                 <!-- Laptops Module -->
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <div class="module-card">
                         <a href="laptop_requests.php" class="text-decoration-none">
                             <div class="module-icon">
@@ -218,6 +218,25 @@ $pendingLaptopCount = $conn->query("SELECT COUNT(*) FROM second_hand_laptop_requ
                             </a>
                             <a href="laptop_requests.php?status=Pending" class="stat-badge bg-light-warning text-decoration-none">
                                 <i class="fa-solid fa-hourglass-half"></i> <?php echo $pendingLaptopCount; ?> New
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Career Module -->
+                <div class="col-md-4">
+                    <div class="module-card" style="border-left: 4px solid #fb2a71;">
+                        <a href="career_dashboard.php" class="text-decoration-none">
+                            <div class="module-icon">
+                                <i class="fa-solid fa-briefcase"></i>
+                            </div>
+                            <h2 class="module-title">Career Matrix</h2>
+                            <p class="module-desc">Manage job postings, applicant tracking, dynamic forms, and control global hiring status.</p>
+                        </a>
+                        
+                        <div class="mt-auto">
+                            <a href="career_dashboard.php" class="stat-badge bg-light-primary text-decoration-none">
+                                <i class="fa-solid fa-users-viewfinder"></i> Manage Applicants
                             </a>
                         </div>
                     </div>
