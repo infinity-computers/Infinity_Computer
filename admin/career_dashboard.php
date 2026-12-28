@@ -1,7 +1,58 @@
 <?php
 require_once 'config.php';
-// Assuming checkAdminLogin() is in config.php like admin_dashboard.php uses
 checkAdminLogin();
+
+$requiredTables = [
+    'career_settings',
+    'career_jobs',
+    'career_form_fields',
+    'career_applications',
+    'career_interviews',
+    'career_status_history',
+    'career_documents',
+    'career_audit_logs'
+];
+$tableNames = "'" . implode("','", $requiredTables) . "'";
+$tablesResult = $conn->query(
+    "SELECT TABLE_NAME FROM information_schema.TABLES
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ($tableNames)"
+);
+$existingTables = [];
+while ($table = $tablesResult->fetch_assoc()) {
+    $existingTables[] = $table['TABLE_NAME'];
+}
+$missingTables = array_diff($requiredTables, $existingTables);
+
+if ($missingTables) {
+    http_response_code(503);
+    ?>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Career Database Setup Required</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    </head>
+    <body class="p-4">
+        <main class="container">
+            <div class="alert alert-warning">
+                <h1 class="h4">Career database setup required</h1>
+                <p>The following career tables are missing:</p>
+                <ul>
+                    <?php foreach ($missingTables as $tableName): ?>
+                        <li><?php echo htmlspecialchars($tableName, ENT_QUOTES, 'UTF-8'); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <p>Run the setup once to create all required tables. Existing records are not deleted.</p>
+                <a class="btn btn-primary" href="setup_career_db.php">Set Up Career Database</a>
+            </div>
+        </main>
+    </body>
+    </html>
+    <?php
+    exit;
+}
 
 // Fetch hiring toggle status safely using mysqli query directly since PDO isn't strictly setup the same way everywhere
 $hiringActive = "0";
