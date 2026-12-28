@@ -116,7 +116,7 @@ if (shapes.length) {
 
 /* ── Dynamic Career/Hiring Module Toggle ── */
 document.addEventListener("DOMContentLoaded", () => {
-  fetch("api/career_status.php")
+  fetch("api/career_status.php", { cache: "no-store" })
     .then((response) => {
       if (!response.ok) throw new Error("Unable to load hiring status.");
       return response.json();
@@ -154,6 +154,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (/career(?:_apply)?\.php$/i.test(window.location.pathname)) {
           careerLink.classList.add("active");
         }
+        careerLink.addEventListener("click", () => {
+          if (mainNav && navToggle) {
+            mainNav.classList.remove("open");
+            navToggle.setAttribute("aria-expanded", "false");
+          }
+        });
         item.appendChild(careerLink);
         servicesMenu.appendChild(item);
       }

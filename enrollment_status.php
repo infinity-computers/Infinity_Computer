@@ -152,7 +152,7 @@
       <small>Copyright 2026 Infinity Computer. All rights reserved.</small>
     </div>
   </footer>
-  <script src="js/script.js"></script>
+  <script src="js/script.js?v=1.5"></script>
 </body>
 </html>
 

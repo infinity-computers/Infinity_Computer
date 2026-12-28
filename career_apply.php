@@ -505,7 +505,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_application'])
 
   <section class="job-header">
       <div class="container">
-          <a href="career.php" class="btn btn-secondary btn-sm">&larr; Back to all jobs</a>
           <h1 class="mt-3"><?php echo career_h($job['title']); ?></h1>
           <div class="meta">
               <span><i class="fa-solid fa-briefcase"></i> <?php echo career_h($job['employment_type']); ?></span>
@@ -714,6 +713,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_application'])
       </div>
   </footer>
 
-  <script src="js/script.js"></script>
+  <script src="js/script.js?v=1.5"></script>
 </body>
 </html>

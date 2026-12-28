@@ -161,7 +161,7 @@ $studentId = isset($_GET['sid']) ? htmlspecialchars($_GET['sid']) : 'N/A';
       });
     }
   </script>
-  <script src="js/script.js"></script>
+  <script src="js/script.js?v=1.5"></script>
 </body>
 </html>
 

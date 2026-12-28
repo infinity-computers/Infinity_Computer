@@ -1,5 +1,6 @@
 <?php
 header('Content-Type: application/json');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 require_once '../config/db.php';
 
 $tableCheck = $conn->query("SHOW TABLES LIKE 'career_settings'");

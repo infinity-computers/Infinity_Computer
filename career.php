@@ -164,6 +164,6 @@ $jobsQuery = $conn->query("SELECT * FROM career_jobs WHERE status = 'Published' 
     </div>
   </footer>
 
-  <script src="js/script.js"></script>
+  <script src="js/script.js?v=1.5"></script>
 </body>
 </html>
