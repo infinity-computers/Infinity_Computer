@@ -28,6 +28,40 @@ if ($schema === false) {
                 $setupError = $conn->error;
             }
         }
+
+        if ($setupError === null) {
+            $indexesResult = $conn->query("SHOW INDEX FROM career_applications");
+            $existingUniqueIndexes = [];
+            while ($index = $indexesResult->fetch_assoc()) {
+                if ((int) $index['Non_unique'] === 0) {
+                    $existingUniqueIndexes[$index['Key_name']] = true;
+                }
+            }
+
+            $requiredIndexes = [
+                'uq_career_job_email' => [
+                    'sql' => "ALTER TABLE career_applications ADD UNIQUE KEY uq_career_job_email (job_id, email)",
+                    'duplicate_check' => "SELECT job_id FROM career_applications GROUP BY job_id, LOWER(email) HAVING COUNT(*) > 1 LIMIT 1"
+                ],
+                'uq_career_job_mobile' => [
+                    'sql' => "ALTER TABLE career_applications ADD UNIQUE KEY uq_career_job_mobile (job_id, mobile)",
+                    'duplicate_check' => "SELECT job_id FROM career_applications GROUP BY job_id, mobile HAVING COUNT(*) > 1 LIMIT 1"
+                ]
+            ];
+
+            foreach ($requiredIndexes as $indexName => $migration) {
+                if (isset($existingUniqueIndexes[$indexName])) {
+                    continue;
+                }
+
+                $duplicate = $conn->query($migration['duplicate_check']);
+                if ($duplicate->num_rows > 0) {
+                    $setupError = 'Existing duplicate applications must be reviewed before email and phone uniqueness can be enabled.';
+                    break;
+                }
+                $conn->query($migration['sql']);
+            }
+        }
     } catch (mysqli_sql_exception $exception) {
         $setupError = $exception->getMessage();
     }
@@ -46,6 +80,7 @@ if ($setupError !== null) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="p-4">
+    <?php require __DIR__ . '/career_navigation.php'; ?>
     <main class="container">
         <?php if ($setupError === null): ?>
             <div class="alert alert-success">

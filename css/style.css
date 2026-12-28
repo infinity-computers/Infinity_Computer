@@ -114,6 +114,21 @@ img {
   backdrop-filter: blur(8px);
 }
 
+.hiring-announcement {
+  padding: 0.55rem 1rem;
+  background: #fb2a71;
+  color: #fff;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.hiring-announcement a {
+  color: #fff;
+  margin-left: 0.5rem;
+  text-decoration: underline;
+}
+
 .header-inner {
   min-height: 64px;
   /* Slimmer header */

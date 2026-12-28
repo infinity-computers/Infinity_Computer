@@ -141,32 +141,11 @@ if($newAppCheck) { $stats['new_applications'] = $newAppCheck->fetch_assoc()['c']
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand ms-3 d-flex align-items-center text-decoration-none" href="admin_dashboard.php">
-                <i class="fa-solid fa-arrow-left me-3 text-dark"></i>
-                <span class="brand-text ms-2">Career<span style="-webkit-text-fill-color: #111; color: #111;">Matrix</span></span>
-            </a>
-            <div class="d-flex align-items-center me-3">
-                <a href="logout.php" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
-            </div>
-        </div>
-    </nav>
+    <?php require __DIR__ . '/career_navigation.php'; ?>
 
     <div class="container-fluid">
         <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-2 sidebar py-4">
-                <div class="nav flex-column nav-pills">
-                    <a class="nav-link active" href="career_dashboard.php"><i class="fa-solid fa-chart-pie w-20 me-2"></i> Dashboard</a>
-                    <a class="nav-link text-dark mt-2" href="career_jobs.php"><i class="fa-solid fa-briefcase w-20 me-2"></i> Manage Jobs</a>
-                    <a class="nav-link text-dark mt-2" href="career_applications.php"><i class="fa-solid fa-users w-20 me-2"></i> Manage Candidates</a>
-                    <a class="nav-link text-dark mt-2" href="career_form_fields.php"><i class="fa-solid fa-keyboard w-20 me-2"></i> Dynamic Form Editor</a>
-                </div>
-            </div>
-            
-            <!-- Main Content -->
-            <div class="col-md-10 main-content">
+            <div class="col-12 main-content">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h2 class="fw-bold">Dashboard Overview</h2>
                     

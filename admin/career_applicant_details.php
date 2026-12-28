@@ -100,17 +100,7 @@ $badgeClass = $statusColors[$candidate['status']] ?? 'bg-secondary text-white';
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand ms-3 d-flex align-items-center text-decoration-none" href="career_applications.php">
-                <i class="fa-solid fa-arrow-left me-3 text-dark"></i>
-                <span style="font-size: 1.25rem; font-weight: 800; color: #111;">Back to List</span>
-            </a>
-            <div class="d-flex align-items-center me-3">
-                <a href="logout.php" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
-            </div>
-        </div>
-    </nav>
+    <?php require __DIR__ . '/career_navigation.php'; ?>
 
     <div class="container py-4">
         
@@ -233,7 +223,11 @@ $badgeClass = $statusColors[$candidate['status']] ?? 'bg-secondary text-white';
                                     $lbl = ucwords(str_replace('_', ' ', $key));
                                     echo "<li class='list-group-item px-0 py-3'>";
                                     echo "<div class='text-muted small fw-bold mb-1'>$lbl</div>";
-                                    echo "<div>".htmlspecialchars($val)."</div>";
+                                    if (is_string($val) && preg_match('#^uploads/careers/[A-Za-z0-9._-]+$#', $val)) {
+                                        echo "<a href='../" . htmlspecialchars($val, ENT_QUOTES, 'UTF-8') . "' target='_blank' rel='noopener'>View uploaded file</a>";
+                                    } else {
+                                        echo "<div>" . htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8') . "</div>";
+                                    }
                                     echo "</li>";
                                 }
                                 echo '</ul>';

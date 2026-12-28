@@ -2,43 +2,103 @@
 require_once 'config.php';
 checkAdminLogin();
 
+$jobSaveError = null;
+$jobFormPayload = null;
+$minimumDeadline = (new DateTimeImmutable('today'))->modify('+5 days')->format('Y-m-d');
+
 // Handle Job Creation/Update
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'save_job') {
         $id = isset($_POST['job_id']) ? intval($_POST['job_id']) : 0;
-        $title = $conn->real_escape_string($_POST['title']);
-        $department = $conn->real_escape_string($_POST['department']);
-        $location = $conn->real_escape_string($_POST['location']);
-        $employment_type = $conn->real_escape_string($_POST['employment_type']);
-        $salary_range = $conn->real_escape_string($_POST['salary_range']);
-        $experience = $conn->real_escape_string($_POST['experience']);
-        $qualification = $conn->real_escape_string($_POST['qualification']);
-        $vacancies = intval($_POST['vacancies']);
-        $description = $conn->real_escape_string($_POST['description']);
-        $responsibilities = $conn->real_escape_string($_POST['responsibilities']);
-        $required_skills = $conn->real_escape_string($_POST['required_skills']);
-        $preferred_skills = $conn->real_escape_string($_POST['preferred_skills']);
-        $working_hours = $conn->real_escape_string($_POST['working_hours']);
-        $benefits = $conn->real_escape_string($_POST['benefits']);
-        $application_deadline = $conn->real_escape_string($_POST['application_deadline']);
-        if(empty($application_deadline)) $application_deadline = null;
-        $status = $conn->real_escape_string($_POST['status']);
-
+        $application_deadline = trim($_POST['application_deadline'] ?? '');
+        $existingDeadline = null;
         if ($id > 0) {
-            $stmt = $conn->prepare("UPDATE career_jobs SET title=?, department=?, location=?, employment_type=?, salary_range=?, experience=?, qualification=?, vacancies=?, description=?, responsibilities=?, required_skills=?, preferred_skills=?, working_hours=?, benefits=?, application_deadline=?, status=? WHERE id=?");
-            if($stmt) {
-                $stmt->bind_param("sssssssissssssssi", $title, $department, $location, $employment_type, $salary_range, $experience, $qualification, $vacancies, $description, $responsibilities, $required_skills, $preferred_skills, $working_hours, $benefits, $application_deadline, $status, $id);
-                $stmt->execute();
-            }
-        } else {
-            $stmt = $conn->prepare("INSERT INTO career_jobs (title, department, location, employment_type, salary_range, experience, qualification, vacancies, description, responsibilities, required_skills, preferred_skills, working_hours, benefits, application_deadline, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            if($stmt) {
-                $stmt->bind_param("sssssssissssssss", $title, $department, $location, $employment_type, $salary_range, $experience, $qualification, $vacancies, $description, $responsibilities, $required_skills, $preferred_skills, $working_hours, $benefits, $application_deadline, $status);
-                $stmt->execute();
-            }
+            $existingJob = $conn->prepare("SELECT application_deadline FROM career_jobs WHERE id = ?");
+            $existingJob->bind_param("i", $id);
+            $existingJob->execute();
+            $existingJob->bind_result($existingDeadline);
+            $existingJob->fetch();
+            $existingJob->close();
         }
-        header("Location: career_jobs.php?msg=saved");
-        exit();
+
+        $deadlineChanged = $id === 0 || $application_deadline !== (string) $existingDeadline;
+        $deadlineDate = DateTimeImmutable::createFromFormat('!Y-m-d', $application_deadline);
+        $dateErrors = DateTimeImmutable::getLastErrors();
+        $validDeadline = $deadlineDate !== false
+            && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0))
+            && $deadlineDate->format('Y-m-d') === $application_deadline;
+
+        $allowedStatuses = ['Draft', 'Published', 'Paused', 'Closed', 'Archived'];
+        if (trim($_POST['title'] ?? '') === ''
+            || trim($_POST['department'] ?? '') === ''
+            || trim($_POST['location'] ?? '') === ''
+            || !in_array($_POST['employment_type'] ?? '', ['Full-Time', 'Part-Time', 'Contract', 'Internship'], true)
+            || filter_var($_POST['vacancies'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            || !in_array($_POST['status'] ?? '', $allowedStatuses, true)) {
+            $jobSaveError = 'Complete all required job details with valid values.';
+        }
+
+        if ($deadlineChanged && $application_deadline !== '' && (!$validDeadline || $application_deadline < $minimumDeadline)) {
+            $jobSaveError = 'Application deadline must be at least five days from today.';
+        }
+
+        if ($jobSaveError !== null) {
+            $jobFormPayload = [
+                'id' => $id,
+                'title' => $_POST['title'] ?? '',
+                'department' => $_POST['department'] ?? '',
+                'location' => $_POST['location'] ?? '',
+                'employment_type' => $_POST['employment_type'] ?? 'Full-Time',
+                'salary_range' => $_POST['salary_range'] ?? '',
+                'experience' => $_POST['experience'] ?? '',
+                'qualification' => $_POST['qualification'] ?? '',
+                'vacancies' => $_POST['vacancies'] ?? 1,
+                'description' => $_POST['description'] ?? '',
+                'responsibilities' => $_POST['responsibilities'] ?? '',
+                'required_skills' => $_POST['required_skills'] ?? '',
+                'preferred_skills' => $_POST['preferred_skills'] ?? '',
+                'working_hours' => $_POST['working_hours'] ?? '',
+                'benefits' => $_POST['benefits'] ?? '',
+                'application_deadline' => $application_deadline,
+                'status' => $_POST['status'] ?? 'Draft'
+            ];
+        }
+
+        if ($jobSaveError === null) {
+            $title = $conn->real_escape_string($_POST['title']);
+            $department = $conn->real_escape_string($_POST['department']);
+            $location = $conn->real_escape_string($_POST['location']);
+            $employment_type = $conn->real_escape_string($_POST['employment_type']);
+            $salary_range = $conn->real_escape_string($_POST['salary_range'] ?? '');
+            $experience = $conn->real_escape_string($_POST['experience'] ?? '');
+            $qualification = $conn->real_escape_string($_POST['qualification'] ?? '');
+            $vacancies = intval($_POST['vacancies']);
+            $description = $conn->real_escape_string($_POST['description'] ?? '');
+            $responsibilities = $conn->real_escape_string($_POST['responsibilities'] ?? '');
+            $required_skills = $conn->real_escape_string($_POST['required_skills'] ?? '');
+            $preferred_skills = $conn->real_escape_string($_POST['preferred_skills'] ?? '');
+            $working_hours = $conn->real_escape_string($_POST['working_hours'] ?? '');
+            $benefits = $conn->real_escape_string($_POST['benefits'] ?? '');
+            if (empty($application_deadline)) $application_deadline = null;
+            $status = $conn->real_escape_string($_POST['status']);
+
+            if ($id > 0) {
+                $stmt = $conn->prepare("UPDATE career_jobs SET title=?, department=?, location=?, employment_type=?, salary_range=?, experience=?, qualification=?, vacancies=?, description=?, responsibilities=?, required_skills=?, preferred_skills=?, working_hours=?, benefits=?, application_deadline=?, status=? WHERE id=?");
+                if($stmt) {
+                    $stmt->bind_param("sssssssissssssssi", $title, $department, $location, $employment_type, $salary_range, $experience, $qualification, $vacancies, $description, $responsibilities, $required_skills, $preferred_skills, $working_hours, $benefits, $application_deadline, $status, $id);
+                    $stmt->execute();
+                }
+            } else {
+                $stmt = $conn->prepare("INSERT INTO career_jobs (title, department, location, employment_type, salary_range, experience, qualification, vacancies, description, responsibilities, required_skills, preferred_skills, working_hours, benefits, application_deadline, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                if($stmt) {
+                    $stmt->bind_param("sssssssissssssss", $title, $department, $location, $employment_type, $salary_range, $experience, $qualification, $vacancies, $description, $responsibilities, $required_skills, $preferred_skills, $working_hours, $benefits, $application_deadline, $status);
+                    $stmt->execute();
+                }
+            }
+
+            header("Location: career_jobs.php?msg=saved");
+            exit();
+        }
     } elseif ($_POST['action'] === 'delete_job') {
         $id = intval($_POST['job_id']);
         $conn->query("DELETE FROM career_jobs WHERE id = $id");
@@ -80,32 +140,11 @@ $jobs = $conn->query("SELECT * FROM career_jobs ORDER BY created_at DESC");
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand ms-3 d-flex align-items-center text-decoration-none" href="admin_dashboard.php">
-                <i class="fa-solid fa-arrow-left me-3 text-dark"></i>
-                <span class="brand-text ms-2">Career<span style="-webkit-text-fill-color: #111; color: #111;">Matrix</span></span>
-            </a>
-            <div class="d-flex align-items-center me-3">
-                <a href="logout.php" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
-            </div>
-        </div>
-    </nav>
+    <?php require __DIR__ . '/career_navigation.php'; ?>
 
     <div class="container-fluid">
         <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-2 sidebar py-4">
-                <div class="nav flex-column nav-pills">
-                    <a class="nav-link text-dark" href="career_dashboard.php"><i class="fa-solid fa-chart-pie w-20 me-2"></i> Dashboard</a>
-                    <a class="nav-link active mt-2" href="career_jobs.php"><i class="fa-solid fa-briefcase w-20 me-2"></i> Manage Jobs</a>
-                    <a class="nav-link text-dark mt-2" href="career_applications.php"><i class="fa-solid fa-users w-20 me-2"></i> Manage Candidates</a>
-                    <a class="nav-link text-dark mt-2" href="career_form_fields.php"><i class="fa-solid fa-keyboard w-20 me-2"></i> Dynamic Form Editor</a>
-                </div>
-            </div>
-            
-            <!-- Main Content -->
-            <div class="col-md-10 main-content">
+            <div class="col-12 main-content">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h2 class="fw-bold">Job Postings</h2>
                     <button class="btn btn-primary bg-primary border-primary rounded-pill px-4" onclick="openJobModal()">
@@ -118,6 +157,9 @@ $jobs = $conn->query("SELECT * FROM career_jobs ORDER BY created_at DESC");
                         Action completed successfully.
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
+                <?php endif; ?>
+                <?php if($jobSaveError !== null): ?>
+                    <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($jobSaveError, ENT_QUOTES, 'UTF-8'); ?></div>
                 <?php endif; ?>
 
                 <div class="row g-4">
@@ -254,7 +296,7 @@ $jobs = $conn->query("SELECT * FROM career_jobs ORDER BY created_at DESC");
                   </div>
                   <div class="col-md-3">
                       <label class="form-label form-label-sm fw-bold">Application Deadline</label>
-                      <input type="date" class="form-control" name="application_deadline" id="inp_application_deadline">
+                      <input type="date" class="form-control" name="application_deadline" id="inp_application_deadline" min="<?php echo htmlspecialchars($minimumDeadline, ENT_QUOTES, 'UTF-8'); ?>">
                   </div>
                   <div class="col-md-3">
                       <label class="form-label form-label-sm fw-bold">Posting Status *</label>
@@ -281,6 +323,7 @@ $jobs = $conn->query("SELECT * FROM career_jobs ORDER BY created_at DESC");
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const jobModal = new bootstrap.Modal(document.getElementById('jobModal'));
+        const minimumDeadline = <?php echo json_encode($minimumDeadline); ?>;
         
         function openJobModal() {
             document.getElementById('modal_job_id').value = 0;
@@ -299,14 +342,19 @@ $jobs = $conn->query("SELECT * FROM career_jobs ORDER BY created_at DESC");
             document.getElementById('inp_preferred_skills').value = '';
             document.getElementById('inp_working_hours').value = '';
             document.getElementById('inp_benefits').value = '';
-            document.getElementById('inp_application_deadline').value = '';
+            const deadlineInput = document.getElementById('inp_application_deadline');
+            deadlineInput.value = '';
+            deadlineInput.min = minimumDeadline;
+            deadlineInput.dataset.originalDeadline = '';
             document.getElementById('inp_status').value = 'Draft';
             
             jobModal.show();
         }
 
         function editJob(job) {
-            document.getElementById('modal_title').innerText = "Edit Job Posting: " + job.title;
+            document.getElementById('modal_title').innerText = job.id
+                ? "Edit Job Posting: " + job.title
+                : "Post New Job";
             document.getElementById('modal_job_id').value = job.id;
             
             document.getElementById('inp_title').value = job.title;
@@ -323,11 +371,27 @@ $jobs = $conn->query("SELECT * FROM career_jobs ORDER BY created_at DESC");
             document.getElementById('inp_preferred_skills').value = job.preferred_skills;
             document.getElementById('inp_working_hours').value = job.working_hours;
             document.getElementById('inp_benefits').value = job.benefits;
-            document.getElementById('inp_application_deadline').value = (job.application_deadline) ? job.application_deadline : '';
+            const deadlineInput = document.getElementById('inp_application_deadline');
+            deadlineInput.value = job.application_deadline || '';
+            deadlineInput.dataset.originalDeadline = deadlineInput.value;
+            deadlineInput.min = deadlineInput.value && deadlineInput.value < minimumDeadline
+                ? deadlineInput.value
+                : minimumDeadline;
             document.getElementById('inp_status').value = job.status;
 
             jobModal.show();
         }
+
+        document.getElementById('inp_application_deadline').addEventListener('change', function () {
+            if (this.value !== (this.dataset.originalDeadline || '')) {
+                this.min = minimumDeadline;
+            }
+        });
+
+        <?php if ($jobFormPayload !== null): ?>
+        editJob(<?php echo json_encode($jobFormPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>);
+        document.getElementById('inp_application_deadline').min = minimumDeadline;
+        <?php endif; ?>
     </script>
 </body>
 </html>

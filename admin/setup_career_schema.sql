@@ -77,6 +77,8 @@ CREATE TABLE IF NOT EXISTS career_applications (
     source VARCHAR(100) DEFAULT 'Website',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_career_job_email (job_id, email),
+    UNIQUE KEY uq_career_job_mobile (job_id, mobile),
     FOREIGN KEY (job_id) REFERENCES career_jobs(id) ON DELETE CASCADE
 );
 

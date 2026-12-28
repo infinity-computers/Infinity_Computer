@@ -2,12 +2,58 @@
 require_once 'config.php';
 checkAdminLogin();
 
+$fieldFormError = null;
+$fieldFormPayload = null;
+
 // Save Form Field
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'save_field') {
+        $allowedFieldTypes = ['text', 'textarea', 'select', 'radio', 'checkbox', 'file', 'date'];
+        $fieldNameInput = strtolower(trim($_POST['field_name'] ?? ''));
+        $fieldTypeInput = $_POST['field_type'] ?? '';
+        $fieldOptionsInput = trim($_POST['options'] ?? '');
+        $reservedFieldNames = [
+            'full_name', 'mobile', 'email', 'current_city', 'dob', 'resume', 'photo',
+            'qualification', 'passing_year', 'total_experience', 'current_company',
+            'current_salary', 'expected_salary', 'notice_period', 'linkedin_url',
+            'skills', 'address', 'submit_application', 'g-recaptcha-response'
+        ];
+        $optionValues = array_values(array_filter(array_map('trim', explode(',', $fieldOptionsInput))));
+        $requestedFieldId = isset($_POST['field_id']) ? intval($_POST['field_id']) : 0;
+        $requestedJobId = !empty($_POST['job_id']) ? intval($_POST['job_id']) : null;
+
+        if (!preg_match('/^[a-z][a-z0-9_]{0,99}$/', $fieldNameInput)
+            || in_array($fieldNameInput, $reservedFieldNames, true)
+            || !in_array($fieldTypeInput, $allowedFieldTypes, true)
+            || trim($_POST['label'] ?? '') === ''
+            || (in_array($fieldTypeInput, ['select', 'radio', 'checkbox'], true) && !$optionValues)) {
+            $fieldFormError = 'Use a valid, unique field name and label. Select, radio, and checkbox fields also need options.';
+        }
+
+        if ($fieldFormError === null) {
+            if ($requestedJobId === null) {
+                $collision = $conn->prepare(
+                    "SELECT id FROM career_form_fields WHERE field_name = ? AND id <> ? LIMIT 1"
+                );
+                $collision->bind_param('si', $fieldNameInput, $requestedFieldId);
+            } else {
+                $collision = $conn->prepare(
+                    "SELECT id FROM career_form_fields
+                     WHERE field_name = ? AND id <> ? AND (job_id IS NULL OR job_id = ?) LIMIT 1"
+                );
+                $collision->bind_param('sii', $fieldNameInput, $requestedFieldId, $requestedJobId);
+            }
+            $collision->execute();
+            if ($collision->get_result()->num_rows > 0) {
+                $fieldFormError = 'That field name is already used by a form that overlaps this job.';
+            }
+            $collision->close();
+        }
+
+        if ($fieldFormError === null) {
         $id = isset($_POST['field_id']) ? intval($_POST['field_id']) : 0;
         $job_id = !empty($_POST['job_id']) ? intval($_POST['job_id']) : null;
-        $field_name = $conn->real_escape_string(strtolower(str_replace(' ', '_', $_POST['field_name'])));
+        $field_name = $conn->real_escape_string($fieldNameInput);
         $field_type = $conn->real_escape_string($_POST['field_type']);
         $label = $conn->real_escape_string($_POST['label']);
         $placeholder = $conn->real_escape_string($_POST['placeholder']);
@@ -31,12 +77,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
         header("Location: career_form_fields.php?msg=saved");
         exit();
+        }
     } elseif ($_POST['action'] === 'delete_field') {
         $id = intval($_POST['field_id']);
         $conn->query("DELETE FROM career_form_fields WHERE id = $id");
         header("Location: career_form_fields.php?msg=deleted");
         exit();
     }
+}
+
+if ($fieldFormError !== null && ($_POST['action'] ?? '') === 'save_field') {
+    $fieldFormPayload = [
+        'id' => (int) ($_POST['field_id'] ?? 0),
+        'job_id' => $_POST['job_id'] ?? '',
+        'field_name' => $_POST['field_name'] ?? '',
+        'field_type' => $_POST['field_type'] ?? 'text',
+        'label' => $_POST['label'] ?? '',
+        'placeholder' => $_POST['placeholder'] ?? '',
+        'options' => $_POST['options'] ?? '',
+        'display_order' => $_POST['display_order'] ?? '10',
+        'is_required' => isset($_POST['is_required']) ? 1 : 0,
+        'is_enabled' => isset($_POST['is_enabled']) ? 1 : 0
+    ];
 }
 
 // Fetch Data
@@ -64,32 +126,11 @@ $allJobs = $conn->query("SELECT id, title FROM career_jobs WHERE status IN ('Pub
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand ms-3 d-flex align-items-center text-decoration-none" href="admin_dashboard.php">
-                <i class="fa-solid fa-arrow-left me-3 text-dark"></i>
-                <span class="brand-text ms-2">Career<span style="-webkit-text-fill-color: #111; color: #111;">Matrix</span></span>
-            </a>
-            <div class="d-flex align-items-center me-3">
-                <a href="logout.php" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
-            </div>
-        </div>
-    </nav>
+    <?php require __DIR__ . '/career_navigation.php'; ?>
 
     <div class="container-fluid">
         <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-2 sidebar py-4">
-                <div class="nav flex-column nav-pills">
-                    <a class="nav-link text-dark" href="career_dashboard.php"><i class="fa-solid fa-chart-pie w-20 me-2"></i> Dashboard</a>
-                    <a class="nav-link text-dark mt-2" href="career_jobs.php"><i class="fa-solid fa-briefcase w-20 me-2"></i> Manage Jobs</a>
-                    <a class="nav-link text-dark mt-2" href="career_applications.php"><i class="fa-solid fa-users w-20 me-2"></i> Manage Candidates</a>
-                    <a class="nav-link active mt-2" href="career_form_fields.php"><i class="fa-solid fa-keyboard w-20 me-2"></i> Dynamic Form Editor</a>
-                </div>
-            </div>
-            
-            <!-- Main Content -->
-            <div class="col-md-10 main-content">
+            <div class="col-12 main-content">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <h2 class="fw-bold mb-1">Dynamic Form Strategy</h2>
@@ -99,6 +140,10 @@ $allJobs = $conn->query("SELECT id, title FROM career_jobs WHERE status IN ('Pub
                         <i class="fa-solid fa-plus me-2"></i> Add Field Rule
                     </button>
                 </div>
+
+                <?php if($fieldFormError !== null): ?>
+                    <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($fieldFormError, ENT_QUOTES, 'UTF-8'); ?></div>
+                <?php endif; ?>
 
                 <?php if(isset($_GET['msg'])): ?>
                     <div class="alert alert-success alert-dismissible fade show">
@@ -198,7 +243,7 @@ $allJobs = $conn->query("SELECT id, title FROM career_jobs WHERE status IN ('Pub
                   
                   <div class="col-md-6">
                       <label class="form-label form-label-sm fw-bold">Internal Variable ID</label>
-                      <input type="text" class="form-control" name="field_name" id="inp_field_name" placeholder="e.g. driving_license" required>
+                      <input type="text" class="form-control" name="field_name" id="inp_field_name" placeholder="e.g. driving_license" pattern="[a-zA-Z][a-zA-Z0-9_]{0,99}" maxlength="100" required>
                       <small class="text-muted">No spaces, letters & underscores only. Must be unique.</small>
                   </div>
 
@@ -288,6 +333,9 @@ $allJobs = $conn->query("SELECT id, title FROM career_jobs WHERE status IN ('Pub
             document.getElementById('inp_is_enabled').checked = (field.is_enabled == 1);
             fieldModal.show();
         }
+        <?php if ($fieldFormPayload !== null): ?>
+        editField(<?php echo json_encode($fieldFormPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>);
+        <?php endif; ?>
     </script>
 </body>
 </html>

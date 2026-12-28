@@ -115,44 +115,50 @@ if (shapes.length) {
 }
 
 /* ── Dynamic Career/Hiring Module Toggle ── */
-document.addEventListener('DOMContentLoaded', () => {
-  fetch('api/career_status.php')
-    .then(res => res.json())
-    .then(data => {
-      if (data && data.hiring_active) {
-        // 1. Inject Hiring Banner
-        const headerNode = document.querySelector('header.site-header');
-        if (headerNode) {
-          const banner = document.createElement('div');
-          banner.style.backgroundColor = '#fb2a71';
-          banner.style.color = '#fff';
-          banner.style.padding = '10px 20px';
-          banner.style.textAlign = 'center';
-          banner.style.fontWeight = '700';
-          banner.style.fontSize = '0.9rem';
-          banner.style.letterSpacing = '1px';
-          banner.style.zIndex = '1000';
-          banner.style.position = 'relative';
-          banner.innerHTML = '🚀 WE ARE HIRING! Infinity Computer is looking for passionate tech professionals. <a href="career.php" style="color: #fff; text-decoration: underline; margin-left: 10px;">Explore Open Positions &rarr;</a>';
-          headerNode.parentNode.insertBefore(banner, headerNode);
-        }
+document.addEventListener("DOMContentLoaded", () => {
+  fetch("api/career_status.php")
+    .then((response) => {
+      if (!response.ok) throw new Error("Unable to load hiring status.");
+      return response.json();
+    })
+    .then((data) => {
+      if (!data || !data.hiring_active) return;
 
-        // 2. Inject Career Navigation Link
-        const mainNavUl = document.querySelector('.main-nav > ul');
-        if (mainNavUl) {
-          // Add it right before the last item (Contact)
-          const children = mainNavUl.children;
-          const li = document.createElement('li');
-          li.innerHTML = '<a href="career.php" style="color: #fb2a71; font-weight: 700;">Career</a>';
-          if (children.length > 0) {
-            mainNavUl.insertBefore(li, children[children.length - 1]);
-          } else {
-            mainNavUl.appendChild(li);
-          }
+      const header = document.querySelector("header.site-header");
+      if (header && !header.querySelector(".hiring-announcement")) {
+        const banner = document.createElement("div");
+        banner.className = "hiring-announcement";
+        banner.textContent = "We are hiring! ";
+
+        const link = document.createElement("a");
+        link.href = "career.php";
+        link.textContent = "Explore open positions";
+        banner.appendChild(link);
+
+        const headerInner = header.querySelector(".header-inner");
+        header.insertBefore(banner, headerInner || header.firstChild);
+      }
+
+      const servicesLink = document.querySelector(
+        '.main-nav .has-dropdown > a[href="services.html"]'
+      );
+      const servicesMenu = servicesLink
+        ? servicesLink.parentElement.querySelector(".dropdown-menu")
+        : null;
+
+      if (servicesMenu && !servicesMenu.querySelector('a[href="career.php"]')) {
+        const item = document.createElement("li");
+        const careerLink = document.createElement("a");
+        careerLink.href = "career.php";
+        careerLink.textContent = "Career";
+        if (/career(?:_apply)?\.php$/i.test(window.location.pathname)) {
+          careerLink.classList.add("active");
         }
+        item.appendChild(careerLink);
+        servicesMenu.appendChild(item);
       }
     })
-    .catch(err => {
-      console.warn("Career toggle check failed:", err);
+    .catch((error) => {
+      console.warn("Career hiring status unavailable:", error);
     });
 });

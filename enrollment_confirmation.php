@@ -92,12 +92,27 @@ $studentId = isset($_GET['sid']) ? htmlspecialchars($_GET['sid']) : 'N/A';
         <img src="images/logos/infinity_computer_logo.png" alt="Infinity Computer Logo" class="brand-logo">
         <span class="brand-text">Infinity<span class="text-accent">Computer</span></span>
       </a>
-      <nav class="main-nav">
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Open menu"><span>Menu</span></button>
+      <nav class="main-nav" data-main-nav aria-label="Main Navigation">
         <ul>
           <li><a href="index.html">Home</a></li>
-          <li><a href="education.html">Education</a></li>
-          
-          <li><a class="active" href="enrollment.html">Enrollment</a></li>
+          <li><a href="about.html">About Us</a></li>
+          <li class="has-dropdown">
+            <a href="services.html">Services<svg class="dropdown-indicator" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"></polyline></svg></a>
+            <button class="dropdown-toggle" type="button" aria-label="Toggle Services submenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+            <ul class="dropdown-menu">
+              <li><a href="buybackgadget.html">Buyback Gadget</a></li>
+              <li><a href="service-request.html">Service Request</a></li>
+              <li><a href="book-home-service.html">Book Home Service</a></li>
+              <li><a href="track-request.html">Track Request</a></li>
+            </ul>
+          </li>
+          <li><a href="products.html">Products &amp; Partners</a></li>
+          <li class="has-dropdown">
+            <a href="education.html">Education<svg class="dropdown-indicator" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"></polyline></svg></a>
+            <button class="dropdown-toggle" type="button" aria-label="Toggle Education submenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+            <ul class="dropdown-menu"><li><a class="active" href="enrollment.html">Enrollment</a></li></ul>
+          </li>
           <li><a href="contact.html">Contact</a></li>
         </ul>
       </nav>
@@ -146,6 +161,7 @@ $studentId = isset($_GET['sid']) ? htmlspecialchars($_GET['sid']) : 'N/A';
       });
     }
   </script>
+  <script src="js/script.js"></script>
 </body>
 </html>
 

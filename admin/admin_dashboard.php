@@ -7,6 +7,15 @@ $studentCount = $conn->query("SELECT COUNT(*) FROM students WHERE verification =
 $pendingStudentCount = $conn->query("SELECT COUNT(*) FROM students WHERE verification = 'Pending'")->fetch_row()[0];
 $laptopCount = $conn->query("SELECT COUNT(*) FROM second_hand_laptop_requests WHERE status = 'Verified'")->fetch_row()[0];
 $pendingLaptopCount = $conn->query("SELECT COUNT(*) FROM second_hand_laptop_requests WHERE status = 'Pending'")->fetch_row()[0];
+
+$hiringActive = false;
+$careerSettingsTable = $conn->query("SHOW TABLES LIKE 'career_settings'");
+if ($careerSettingsTable && $careerSettingsTable->num_rows > 0) {
+    $hiringSetting = $conn->query("SELECT setting_value FROM career_settings WHERE setting_key = 'hiring_active'");
+    if ($hiringSetting && $hiringSetting->num_rows > 0) {
+        $hiringActive = $hiringSetting->fetch_assoc()['setting_value'] === '1';
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -235,6 +244,10 @@ $pendingLaptopCount = $conn->query("SELECT COUNT(*) FROM second_hand_laptop_requ
                         </a>
                         
                         <div class="mt-auto">
+                            <span class="stat-badge <?php echo $hiringActive ? 'bg-light-primary' : 'bg-light-warning'; ?>">
+                                <i class="fa-solid fa-bullhorn"></i>
+                                <?php echo $hiringActive ? 'Hiring is active' : 'Hiring is inactive'; ?>
+                            </span>
                             <a href="career_dashboard.php" class="stat-badge bg-light-primary text-decoration-none">
                                 <i class="fa-solid fa-users-viewfinder"></i> Manage Applicants
                             </a>

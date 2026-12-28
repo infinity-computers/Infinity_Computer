@@ -3,9 +3,12 @@ require_once 'config/db.php';
 
 // Check if hiring is active
 $hiringActive = "0";
-$hiringCheck = $conn->query("SELECT setting_value FROM career_settings WHERE setting_key = 'hiring_active'");
-if ($hiringCheck && $hiringCheck->num_rows > 0) {
-    $hiringActive = $hiringCheck->fetch_assoc()['setting_value'];
+$settingsTable = $conn->query("SHOW TABLES LIKE 'career_settings'");
+if ($settingsTable && $settingsTable->num_rows > 0) {
+    $hiringCheck = $conn->query("SELECT setting_value FROM career_settings WHERE setting_key = 'hiring_active'");
+    if ($hiringCheck && $hiringCheck->num_rows > 0) {
+        $hiringActive = $hiringCheck->fetch_assoc()['setting_value'];
+    }
 }
 
 if ($hiringActive !== "1") {
@@ -30,12 +33,8 @@ $jobsQuery = $conn->query("SELECT * FROM career_jobs WHERE status = 'Published' 
   <link rel="stylesheet" href="css/style.css?v=2">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-      .career-hero { background: linear-gradient(135deg, #111, #333); padding: 80px 0; color: white; text-align: center; }
-      .career-hero h1 { font-size: 3rem; font-weight: 700; margin-bottom: 20px; color: white; }
-      .career-hero p { font-size: 1.2rem; opacity: 0.9; max-width: 600px; margin: 0 auto; }
-      
       .job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 30px; margin-top: 50px; margin-bottom: 50px; }
-      .job-card-ui { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); transition: transform 0.3s ease, box-shadow 0.3s ease; border-top: 4px solid #fb2a71; display: flex; flex-direction: column; }
+      .job-card-ui { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 30px; box-shadow: var(--shadow); transition: transform 0.3s ease, box-shadow 0.3s ease; border-top: 4px solid var(--primary); display: flex; flex-direction: column; }
       .job-card-ui:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.12); }
       .job-title { font-size: 1.4rem; font-weight: 700; color: #111; margin-bottom: 10px; }
       .job-meta { display: flex; flex-wrap: wrap; gap: 15px; font-size: 0.9rem; color: #555; margin-bottom: 15px; }
@@ -48,23 +47,43 @@ $jobsQuery = $conn->query("SELECT * FROM career_jobs WHERE status = 'Published' 
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="index.html" style="display: flex; align-items: center; gap: 0.6rem; text-decoration: none;">
-        <img src="images/logos/infinity_computer_logo.png" alt="Infinity Computer Logo" class="brand-logo" style="height: 48px;">
-        <div style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1;">
-          <span class="brand-text" style="font-size: 1.45rem; line-height: 1.2; color: #111; font-weight: 700;">Infinity<span class="text-accent" style="color: #fb2a71;">Computer</span></span>
-          <span style="font-size: 0.65rem; color: #fb2a71; font-weight: 700; text-transform: uppercase;">think before you click</span>
-        </div>
+      <a class="brand" href="index.html">
+        <img src="images/logos/infinity_computer_logo.png" alt="Infinity Computer Logo" class="brand-logo">
+        <span class="brand-text">Infinity<span class="text-accent">Computer</span></span>
       </a>
-      
-      <button class="nav-toggle" type="button" data-nav-toggle><span>Menu</span></button>
-
-      <nav class="main-nav" data-main-nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Open menu">
+        <span>Menu</span>
+      </button>
+      <nav class="main-nav" data-main-nav aria-label="Main Navigation">
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="about.html">About Us</a></li>
-          <li><a href="services.html">Services</a></li>
-          <li><a href="products.html">Products</a></li>
-          <li><a class="active" href="career.php" style="color:#fb2a71;">Career</a></li>
+          <li class="has-dropdown">
+            <a href="services.html">Services
+              <svg class="dropdown-indicator" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </a>
+            <button class="dropdown-toggle" type="button" aria-label="Toggle Services submenu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <ul class="dropdown-menu">
+              <li><a href="buybackgadget.html">Buyback Gadget</a></li>
+              <li><a href="service-request.html">Service Request</a></li>
+              <li><a href="book-home-service.html">Book Home Service</a></li>
+              <li><a href="track-request.html">Track Request</a></li>
+            </ul>
+          </li>
+          <li><a href="products.html">Products &amp; Partners</a></li>
+          <li class="has-dropdown">
+            <a href="education.html">Education
+              <svg class="dropdown-indicator" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </a>
+            <button class="dropdown-toggle" type="button" aria-label="Toggle Education submenu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <ul class="dropdown-menu">
+              <li><a href="enrollment.html">Enrollment</a></li>
+            </ul>
+          </li>
           <li><a href="contact.html">Contact</a></li>
         </ul>
       </nav>
@@ -72,14 +91,15 @@ $jobsQuery = $conn->query("SELECT * FROM career_jobs WHERE status = 'Published' 
   </header>
 
   <main>
-    <section class="career-hero">
-      <div class="container">
+    <section class="page-hero">
+      <div class="container page-hero-inner">
+        <span class="badge">Careers at Infinity Computer</span>
         <h1>Grow Your Career With Us</h1>
-        <p>Stable Jobs. Real Opportunities. Be a part of our growing team in Bharuch, Gujarat.</p>
+        <p>Stable jobs. Real opportunities. Be part of our growing team in Bharuch, Gujarat.</p>
       </div>
     </section>
 
-    <section class="container" style="padding: 60px 0;">
+    <section class="container section">
         <div style="text-align: center; margin-bottom: 40px;">
             <span class="badge" style="background:#fb2a71; color:white; padding:5px 15px; border-radius:20px; font-weight:600; font-size:0.9rem;">Current Openings</span>
             <h2 style="font-size: 2.5rem; color: #111; margin-top: 15px;">Join Infinity Computer</h2>
@@ -115,7 +135,7 @@ $jobsQuery = $conn->query("SELECT * FROM career_jobs WHERE status = 'Published' 
     </section>
 
     <!-- Pamphlet Benefits Section adaptation -->
-    <section style="background: #fdf2f5; padding: 60px 0;">
+    <section class="section" style="background: var(--primary-soft);">
         <div class="container" style="display: flex; flex-wrap: wrap; justify-content: space-around; gap: 30px; text-align: center;">
             <div style="flex: 1; min-width: 250px;">
                 <i class="fa-solid fa-users" style="font-size: 2.5rem; color: #fb2a71; margin-bottom: 15px;"></i>
@@ -138,8 +158,10 @@ $jobsQuery = $conn->query("SELECT * FROM career_jobs WHERE status = 'Published' 
   </main>
 
   <!-- Simplified footer -->
-  <footer class="site-footer" style="padding: 40px 0; background: #111; color: #ddd; text-align: center;">
-      <p>&copy; <?php echo date('Y'); ?> Infinity Computer. All rights reserved.</p>
+  <footer class="site-footer">
+    <div class="container section">
+      <p class="text-muted mb-0">&copy; <?php echo date('Y'); ?> Infinity Computer. All rights reserved.</p>
+    </div>
   </footer>
 
   <script src="js/script.js"></script>
