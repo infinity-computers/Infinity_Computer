@@ -10,7 +10,7 @@ $studentId = isset($_GET['sid']) ? htmlspecialchars($_GET['sid']) : 'N/A';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <style>
     body { font-family: 'Poppins', sans-serif; }
     .confirmation-container {
